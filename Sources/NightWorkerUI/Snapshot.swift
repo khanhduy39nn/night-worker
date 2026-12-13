@@ -22,7 +22,7 @@ enum Snapshot {
     private static func saveIcons(to path: String) {
         let scale: CGFloat = 6
         let states: [(Bool, Int)] = [(false, 0)] + (0..<MenuIcon.frameCount).map { (true, $0) }
-        let cell = NSSize(width: MenuIcon.size.width * scale + 20, height: MenuIcon.size.height * scale + 20)
+        let cell = NSSize(width: 32 * scale + 20, height: 18 * scale + 20)
         let img = NSImage(size: NSSize(width: cell.width * CGFloat(states.count), height: cell.height * 2), flipped: false) { rect in
             for (row, dark) in [false, true].enumerated() {
                 (dark ? NSColor(white: 0.15, alpha: 1) : NSColor(white: 0.93, alpha: 1)).setFill()
@@ -36,7 +36,7 @@ enum Snapshot {
                         return true
                     }
                     tinted.draw(in: NSRect(x: CGFloat(i) * cell.width + 10, y: CGFloat(row) * cell.height + 10,
-                                           width: MenuIcon.size.width * scale, height: MenuIcon.size.height * scale))
+                                           width: icon.size.width * scale, height: icon.size.height * scale))
                 }
             }
             return true
