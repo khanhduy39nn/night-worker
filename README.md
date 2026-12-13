@@ -10,3 +10,7 @@ Status: planning. Inspired by [MonitorControl](https://github.com/MonitorControl
 - On Active: turn off external displays, dim the main display, quit configured apps
 - Sleep from the menu or CLI (stops keep-awake first)
 - Quick panel in the menu bar; advanced settings in a separate window
+
+## License
+
+MIT, free and open source. See [LICENSE](LICENSE).
