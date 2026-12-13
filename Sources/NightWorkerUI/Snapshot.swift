@@ -8,9 +8,37 @@ enum Snapshot {
     static func runIfAsked(controller: NightWorkerController) {
         guard let dir = ProcessInfo.processInfo.environment["NIGHTWORKER_SNAPSHOT"], !dir.isEmpty else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            saveIcons(to: dir + "/icons.png")
             save(AnyView(PanelView(c: controller).background(.regularMaterial)), to: dir + "/panel.png")
             save(AnyView(SettingsView(c: controller)), to: dir + "/settings.png")
         }
+    }
+
+    /// All icon states side by side, enlarged, on a light and a dark strip.
+    private static func saveIcons(to path: String) {
+        let scale: CGFloat = 6
+        let states: [(Bool, Int)] = [(false, 0)] + (0..<MenuIcon.frameCount).map { (true, $0) }
+        let cell = NSSize(width: MenuIcon.size.width * scale + 20, height: MenuIcon.size.height * scale + 20)
+        let img = NSImage(size: NSSize(width: cell.width * CGFloat(states.count), height: cell.height * 2), flipped: false) { rect in
+            for (row, dark) in [false, true].enumerated() {
+                (dark ? NSColor(white: 0.15, alpha: 1) : NSColor(white: 0.93, alpha: 1)).setFill()
+                NSRect(x: 0, y: CGFloat(row) * cell.height, width: rect.width, height: cell.height).fill()
+                for (i, s) in states.enumerated() {
+                    let icon = MenuIcon.image(active: s.0, frame: s.1)
+                    let tinted = NSImage(size: icon.size, flipped: false) { r in
+                        icon.draw(in: r)
+                        (dark ? NSColor.white : NSColor.black).set()
+                        r.fill(using: .sourceIn)
+                        return true
+                    }
+                    tinted.draw(in: NSRect(x: CGFloat(i) * cell.width + 10, y: CGFloat(row) * cell.height + 10,
+                                           width: MenuIcon.size.width * scale, height: MenuIcon.size.height * scale))
+                }
+            }
+            return true
+        }
+        guard let tiff = img.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return }
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
     }
 
     private static func save(_ view: AnyView, to path: String) {

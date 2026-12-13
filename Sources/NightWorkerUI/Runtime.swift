@@ -25,6 +25,7 @@ public enum NightWorkerMain {
 final class AppRuntime {
     static let shared = AppRuntime()
     let controller = NightWorkerController()
+    lazy var iconAnimator = IconAnimator(controller: controller)
     var plugins: [NightWorkerPlugin] = []
     private var settingsWindow: NSWindow?
     private var bag = Set<AnyCancellable>()
@@ -76,12 +77,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct NightWorkerSwiftUIApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @ObservedObject private var c = AppRuntime.shared.controller
+    @ObservedObject private var icon = AppRuntime.shared.iconAnimator
 
     var body: some Scene {
         MenuBarExtra {
             PanelView(c: c)
         } label: {
-            Image(systemName: c.active ? "moon.stars.fill" : "moon")
+            Image(nsImage: MenuIcon.image(active: c.active, frame: icon.frame))
         }
         .menuBarExtraStyle(.window)
     }

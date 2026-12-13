@@ -21,10 +21,10 @@ struct PanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: c.active ? "moon.stars.fill" : "moon")
-                    .font(.title2)
+                Image(nsImage: MenuIcon.image(active: c.active, frame: 0))
+                    .renderingMode(.template)
                     .foregroundStyle(c.active ? Color.accentColor : Color.secondary)
-                    .frame(width: 28)
+                    .frame(width: 32)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Night Worker").font(.headline)
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
