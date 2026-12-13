@@ -7,7 +7,7 @@ Inspired by the ideas of [MonitorControl](https://github.com/MonitorControl/Moni
 ## What it does
 - **Active / Inactive mode** from the menu bar switch, a global shortcut (default ⌃⌥⌘N) or the CLI
 - **Detects automatically**: turns Active on when KeepingYouAwake or Amphetamine keeps the Mac awake (list is editable)
-- **In Active mode**: keeps the Mac awake, turns external displays off, dims the built-in display, quits the apps you listed, and can switch Bluetooth off (optional). Everything is put back when Active ends
+- **In Active mode**: keeps the Mac awake (no idle sleep, display stays on so no screen lock, like KeepingYouAwake), turns external displays off, dims the built-in display, quits the apps you listed, and can switch Bluetooth off (optional). Everything is put back when Active ends
 - **Brightness per display** in the panel, remembered separately for Active and Inactive
 - **Sleep now**: leaves Active mode, then puts the Mac to sleep
 - Settings window for the rest: shortcut, open at login, how displays are switched off, app list

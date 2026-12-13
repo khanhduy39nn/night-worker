@@ -2,26 +2,38 @@ import AppKit
 import Foundation
 import IOKit.pwr_mgt
 
-/// Keeps the Mac awake (the display may still sleep).
+/// Keeps the Mac awake like KeepingYouAwake does (`caffeinate -di`): no idle sleep and no idle display sleep,
+/// so the screen saver and the "require password" lock do not kick in while Active.
+/// Night Worker dims the built-in display itself, so the panel stays dark without the Mac locking.
 public final class KeepAwake {
-    private var id: IOPMAssertionID = 0
+    private var systemID: IOPMAssertionID = 0
+    private var displayID: IOPMAssertionID = 0
     public private(set) var isOn = false
 
     public init() {}
 
-    public func start() {
-        guard !isOn else { return }
-        let r = IOPMAssertionCreateWithName(
-            kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
+    private static func create(_ type: String, _ id: inout IOPMAssertionID) -> Bool {
+        IOPMAssertionCreateWithName(
+            type as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
             "Night Worker is active" as CFString,
-            &id)
-        isOn = r == kIOReturnSuccess
+            &id) == kIOReturnSuccess
+    }
+
+    public func start() {
+        guard !isOn else { return }
+        let system = Self.create(kIOPMAssertionTypePreventUserIdleSystemSleep as String, &systemID)
+        // Best effort: if this one fails the Mac still stays awake, only the display may sleep.
+        let display = Self.create(kIOPMAssertionTypePreventUserIdleDisplaySleep as String, &displayID)
+        if !display { displayID = 0 }
+        if !system { systemID = 0 }
+        isOn = system || display
     }
 
     public func stop() {
         guard isOn else { return }
-        IOPMAssertionRelease(id)
+        if systemID != 0 { IOPMAssertionRelease(systemID); systemID = 0 }
+        if displayID != 0 { IOPMAssertionRelease(displayID); displayID = 0 }
         isOn = false
     }
 }
