@@ -21,14 +21,14 @@ enum Snapshot {
     /// All icon states side by side, enlarged, on a light and a dark strip.
     private static func saveIcons(to path: String) {
         let scale: CGFloat = 6
-        let states: [(Bool, Int)] = [(false, 0)] + (0..<MenuIcon.frameCount).map { (true, $0) }
-        let cell = NSSize(width: 32 * scale + 20, height: 18 * scale + 20)
-        let img = NSImage(size: NSSize(width: cell.width * CGFloat(states.count), height: cell.height * 2), flipped: false) { rect in
+        let icons: [NSImage] = [MenuIcon.image(active: false, frame: 0)]
+            + (0..<MenuIcon.frameCount).map { MenuIcon.image(active: true, frame: $0) }
+        let cell = NSSize(width: 20 * scale + 20, height: 18 * scale + 20)
+        let img = NSImage(size: NSSize(width: cell.width * CGFloat(icons.count), height: cell.height * 2), flipped: false) { rect in
             for (row, dark) in [false, true].enumerated() {
                 (dark ? NSColor(white: 0.15, alpha: 1) : NSColor(white: 0.93, alpha: 1)).setFill()
                 NSRect(x: 0, y: CGFloat(row) * cell.height, width: rect.width, height: cell.height).fill()
-                for (i, s) in states.enumerated() {
-                    let icon = MenuIcon.image(active: s.0, frame: s.1)
+                for (i, icon) in icons.enumerated() {
                     let tinted = NSImage(size: icon.size, flipped: false) { r in
                         icon.draw(in: r)
                         (dark ? NSColor.white : NSColor.black).set()

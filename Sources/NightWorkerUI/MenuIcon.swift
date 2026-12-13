@@ -2,82 +2,49 @@ import AppKit
 import Combine
 import NightWorkerCore
 
-/// The menu bar picture. Active: a person at a computer under a moon, with lines
-/// moving on the screen. Inactive: an empty desk with the screen off.
+/// The menu bar picture: a crescent moon inside a ring.
+/// Active: the ring is solid with a gap that travels round. Inactive: a still, dashed ring.
 enum MenuIcon {
-    static let frameCount = 4
-
-    static func size(active: Bool) -> NSSize {
-        active ? NSSize(width: 32, height: 18) : NSSize(width: 22, height: 18)
-    }
-
-    /// Lengths of the three lines on the screen, per animation frame.
-    private static let lines: [[CGFloat]] = [[7.6, 4.4, 6.2], [4.4, 7.6, 3.4], [6.2, 3.4, 7.6], [3.4, 6.2, 5]]
+    static let frameCount = 8
+    static let size = NSSize(width: 20, height: 18)
 
     static func image(active: Bool, frame: Int) -> NSImage {
-        let img = NSImage(size: size(active: active), flipped: false) { _ in
+        let f = ((frame % frameCount) + frameCount) % frameCount
+        let img = NSImage(size: size, flipped: false) { _ in
             NSColor.black.setStroke()
             NSColor.black.setFill()
-            if active { drawActive(frame: frame) } else { drawInactive() }
+            let center = NSPoint(x: 10, y: 9)
+            let ring = NSBezierPath()
+            if active {
+                let start = 90 - CGFloat(f) * (360 / CGFloat(frameCount))
+                ring.appendArc(withCenter: center, radius: 7.9, startAngle: start, endAngle: start - 280, clockwise: true)
+                ring.lineWidth = 1.7
+            } else {
+                ring.appendArc(withCenter: center, radius: 7.9, startAngle: 0, endAngle: 360)
+                ring.lineWidth = 1.3
+                // 12 dashes round the ring
+                ring.setLineDash([1.6, 2.536], count: 2, phase: 0)
+            }
+            ring.lineCapStyle = .round
+            ring.stroke()
+            crescent(NSPoint(x: 9.5, y: 9), 5.2, NSPoint(x: 12.2, y: 10.4), 4.4)
             return true
         }
         img.isTemplate = true
         return img
     }
 
-    private static func monitor(_ rect: NSRect, radius: CGFloat, baseHalf: CGFloat, weight: CGFloat) {
-        let screen = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
-        screen.lineWidth = weight
-        screen.stroke()
-        let stand = NSBezierPath()
-        stand.move(to: NSPoint(x: rect.midX, y: rect.minY))
-        stand.line(to: NSPoint(x: rect.midX, y: 1.6))
-        stand.move(to: NSPoint(x: rect.midX - baseHalf, y: 1.3))
-        stand.line(to: NSPoint(x: rect.midX + baseHalf, y: 1.3))
-        stand.lineWidth = weight
-        stand.lineCapStyle = .round
-        stand.stroke()
-    }
-
-    /// Screen off, nobody there. Same weight as other menu bar icons.
-    private static func drawInactive() {
-        monitor(NSRect(x: 2, y: 5, width: 18, height: 11.6), radius: 2.4, baseHalf: 4, weight: 1.7)
-    }
-
-    private static func drawActive(frame: Int) {
-        monitor(NSRect(x: 14.2, y: 4.2, width: 12.6, height: 7.9), radius: 1.9, baseHalf: 3.2, weight: 1.6)
-
-        // Lines "running" on the screen
-        let set = lines[((frame % frameCount) + frameCount) % frameCount]
-        let text = NSBezierPath()
-        for (i, len) in set.enumerated() {
-            let y = 9.9 - CGFloat(i) * 1.85
-            text.move(to: NSPoint(x: 16.7, y: y))
-            text.line(to: NSPoint(x: 16.7 + len, y: y))
+    /// Fills the part of circle 1 that is outside circle 2.
+    private static func crescent(_ c1: NSPoint, _ r1: CGFloat, _ c2: NSPoint, _ r2: CGFloat) {
+        func circle(_ c: NSPoint, _ r: CGFloat) -> NSBezierPath {
+            NSBezierPath(ovalIn: NSRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
         }
-        text.lineWidth = 1.1
-        text.lineCapStyle = .round
-        text.stroke()
-
-        // Person: head, body, arm reaching to the desk
-        NSBezierPath(ovalIn: NSRect(x: 2.7, y: 11, width: 5.6, height: 5.6)).fill()
-        NSBezierPath(roundedRect: NSRect(x: 1.4, y: 0.6, width: 8.2, height: 9.2), xRadius: 3.4, yRadius: 3.4).fill()
-        let arm = NSBezierPath()
-        arm.move(to: NSPoint(x: 8.4, y: 6.8))
-        arm.line(to: NSPoint(x: 12.8, y: 5.4))
-        arm.lineWidth = 1.9
-        arm.lineCapStyle = .round
-        arm.stroke()
-
-        // Crescent moon, top right, with a clear gap around it
-        let ctx = NSGraphicsContext.current
-        ctx?.compositingOperation = .destinationOut
-        NSBezierPath(ovalIn: NSRect(x: 23.9, y: 9.9, width: 9.2, height: 9.2)).fill()
-        ctx?.compositingOperation = .sourceOver
-        NSBezierPath(ovalIn: NSRect(x: 25.2, y: 11.2, width: 6.6, height: 6.6)).fill()
-        ctx?.compositingOperation = .destinationOut
-        NSBezierPath(ovalIn: NSRect(x: 27.7, y: 12.8, width: 6, height: 6)).fill()
-        ctx?.compositingOperation = .sourceOver
+        NSGraphicsContext.saveGraphicsState()
+        let clip = NSBezierPath(rect: NSRect(x: -10, y: -10, width: 60, height: 40))
+        clip.append(circle(c2, r2).reversed)
+        clip.addClip()
+        circle(c1, r1).fill()
+        NSGraphicsContext.restoreGraphicsState()
     }
 }
 
@@ -93,7 +60,7 @@ final class IconAnimator: ObservableObject {
             self?.timer = nil
             self?.frame = 0
             guard on else { return }
-            let t = Timer(timeInterval: 0.6, repeats: true) { [weak self] _ in
+            let t = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
                 guard let self else { return }
                 self.frame = (self.frame + 1) % MenuIcon.frameCount
             }

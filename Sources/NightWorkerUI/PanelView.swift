@@ -24,7 +24,7 @@ struct PanelView: View {
                 Image(nsImage: MenuIcon.image(active: c.active, frame: 0))
                     .renderingMode(.template)
                     .foregroundStyle(c.active ? Color.accentColor : Color.secondary)
-                    .frame(width: 32)
+                    .frame(width: 28)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Night Worker").font(.headline)
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
