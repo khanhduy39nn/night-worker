@@ -264,7 +264,7 @@ struct LicenseTab: View {
                         Link("Download Night Worker Pro", destination: Links.upgrade)
                     }
                     if !AppRuntime.shared.plugins.isEmpty {
-                        Text("Pro is on. Its features are in the Automation tab here, and at the bottom of the menu bar panel.")
+                        Text("Pro is on. Its features are marked (Pro): the Automation (Pro) tab here, and at the bottom of the menu bar panel.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Button("Remove license") { c.settings.licenseKey = nil }
