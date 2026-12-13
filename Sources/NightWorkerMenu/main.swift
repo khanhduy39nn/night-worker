@@ -1,0 +1,3 @@
+import NightWorkerUI
+
+NightWorkerMain.run()
