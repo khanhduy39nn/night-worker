@@ -2,8 +2,12 @@ import AppKit
 import NightWorkerCore
 import ServiceManagement
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct SettingsView: View {
+    /// Tall enough for the longest tab, so nothing has to scroll.
+    static let height: CGFloat = 520
+
     @ObservedObject var c: NightWorkerController
 
     var body: some View {
@@ -19,11 +23,11 @@ struct SettingsView: View {
             LicenseTab(c: c).tabItem { Label("Pro", systemImage: "key") }
         }
         .padding(16)
-        .frame(width: 520, height: 420)
+        .frame(width: 540, height: SettingsView.height)
     }
 }
 
-private struct GeneralTab: View {
+struct GeneralTab: View {
     @ObservedObject var c: NightWorkerController
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var recording = false
@@ -63,6 +67,7 @@ private struct GeneralTab: View {
             }
         }
         .formStyle(.grouped)
+        .scrollDisabled(true)
         .onAppear { watchText = c.settings.watchApps.joined(separator: ", ") }
         .onDisappear { stopRecording() }
     }
@@ -94,7 +99,7 @@ private struct GeneralTab: View {
     }
 }
 
-private struct DisplaysTab: View {
+struct DisplaysTab: View {
     @ObservedObject var c: NightWorkerController
 
     private func activeBinding(_ d: DisplayInfo) -> Binding<Double> {
@@ -135,15 +140,21 @@ private struct DisplaysTab: View {
             }
         }
         .formStyle(.grouped)
+        .scrollDisabled(true)
         .onAppear { c.refreshDisplays() }
     }
 }
 
-private struct AppsTab: View {
+struct AppsTab: View {
     @ObservedObject var c: NightWorkerController
+    @State private var dropping = false
+
+    private func appURL(_ id: String) -> URL? {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+    }
 
     private func appName(_ id: String) -> String {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return id }
+        guard let url = appURL(id) else { return id }
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
     }
 
@@ -157,17 +168,37 @@ private struct AppsTab: View {
             .sorted { $0.name.lowercased() < $1.name.lowercased() }
     }
 
+    private func add(_ id: String) {
+        if !c.settings.quitApps.contains(id), id != IPC.bundleID { c.settings.quitApps.append(id) }
+    }
+
+    private func drop(_ providers: [NSItemProvider]) -> Bool {
+        for p in providers {
+            _ = p.loadObject(ofClass: URL.self) { url, _ in
+                guard let url, url.pathExtension == "app", let id = Bundle(url: url)?.bundleIdentifier else { return }
+                DispatchQueue.main.async { add(id) }
+            }
+        }
+        return true
+    }
+
     var body: some View {
-        Form {
-            Section("Quit these apps when Active starts") {
-                Toggle("Quit apps", isOn: $c.settings.quitAppsEnabled)
-                if c.settings.quitApps.isEmpty {
-                    Text("No app yet").foregroundStyle(.secondary)
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            Toggle("Quit these apps when Active starts", isOn: $c.settings.quitAppsEnabled)
+                .toggleStyle(.switch)
+
+            // The only part of Settings that scrolls: the list can grow.
+            List {
                 ForEach(c.settings.quitApps, id: \.self) { id in
-                    HStack {
-                        Text(appName(id))
-                        Text(id).font(.caption).foregroundStyle(.secondary)
+                    HStack(spacing: 8) {
+                        if let url = appURL(id) {
+                            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                                .resizable().frame(width: 22, height: 22)
+                        } else {
+                            Image(systemName: "app.dashed").frame(width: 22, height: 22)
+                        }
+                        Text(appName(id)).lineLimit(1)
+                        Text(id).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         Spacer()
                         Button {
                             c.settings.quitApps.removeAll { $0 == id }
@@ -178,20 +209,45 @@ private struct AppsTab: View {
                         .help("Remove")
                     }
                 }
+            }
+            .listStyle(.inset(alternatesRowBackgrounds: true))
+            .overlay {
+                if c.settings.quitApps.isEmpty {
+                    VStack(spacing: 6) {
+                        Image(systemName: "square.and.arrow.down").font(.title)
+                        Text("Drag apps here")
+                        Text("from Finder or the Applications folder").font(.caption)
+                    }
+                    .foregroundStyle(.secondary)
+                }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(dropping ? Color.accentColor : Color.secondary.opacity(0.25), lineWidth: dropping ? 2 : 1)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .onDrop(of: [.fileURL], isTargeted: $dropping, perform: drop)
+
+            HStack {
                 Menu("Add an open app") {
                     ForEach(running, id: \.id) { app in
-                        Button(app.name) { c.settings.quitApps.append(app.id) }
+                        Button(app.name) { add(app.id) }
                     }
                 }
-                Text("Apps are asked to quit normally, so one with unsaved work may ask before closing.")
+                .fixedSize()
+                Spacer()
+                Text("Drag apps into the list to add them.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            Text("Apps are asked to quit normally, so one with unsaved work may ask before closing.")
+                .font(.caption).foregroundStyle(.secondary)
         }
-        .formStyle(.grouped)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
     }
 }
 
-private struct LicenseTab: View {
+struct LicenseTab: View {
     @ObservedObject var c: NightWorkerController
     @State private var key = ""
     @State private var error = false
@@ -233,5 +289,6 @@ private struct LicenseTab: View {
             }
         }
         .formStyle(.grouped)
+        .scrollDisabled(true)
     }
 }

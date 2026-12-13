@@ -10,7 +10,11 @@ enum Snapshot {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             saveIcons(to: dir + "/icons.png")
             save(AnyView(PanelView(c: controller).background(.regularMaterial)), to: dir + "/panel.png")
-            save(AnyView(SettingsView(c: controller)), to: dir + "/settings.png")
+            let size = NSSize(width: 540, height: SettingsView.height - 60)
+            save(AnyView(GeneralTab(c: controller).frame(width: size.width, height: size.height)), to: dir + "/settings-general.png")
+            save(AnyView(DisplaysTab(c: controller).frame(width: size.width, height: size.height)), to: dir + "/settings-displays.png")
+            save(AnyView(AppsTab(c: controller).frame(width: size.width, height: size.height)), to: dir + "/settings-apps.png")
+            save(AnyView(LicenseTab(c: controller).frame(width: size.width, height: size.height)), to: dir + "/settings-pro.png")
         }
     }
 
