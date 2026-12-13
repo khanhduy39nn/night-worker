@@ -58,6 +58,7 @@ func printStatus(_ s: AppState, json: Bool) {
         let value = d.off ? "off" : (d.brightness.map { "\($0)%" } ?? "n/a")
         print("  \(i + 1). \(d.name)\(d.builtin ? " (built-in)" : "")  \(value)")
     }
+    if let bt = s.bluetooth { print("  Bluetooth \(bt ? "on" : "off")") }
 }
 
 let args = Array(CommandLine.arguments.dropFirst())

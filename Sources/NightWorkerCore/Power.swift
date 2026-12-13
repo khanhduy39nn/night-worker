@@ -26,6 +26,32 @@ public final class KeepAwake {
     }
 }
 
+/// Bluetooth power, through the same system calls the Bluetooth menu uses.
+public enum Bluetooth {
+    private typealias GetFn = @convention(c) () -> Int32
+    private typealias SetFn = @convention(c) (Int32) -> Void
+    private static let lib = dlopen("/System/Library/Frameworks/IOBluetooth.framework/IOBluetooth", RTLD_NOW)
+
+    /// macOS kills an app that touches Bluetooth without this text in its Info.plist,
+    /// so a build without it (for example `swift run`) leaves Bluetooth alone.
+    public static var allowed: Bool {
+        Bundle.main.object(forInfoDictionaryKey: "NSBluetoothAlwaysUsageDescription") != nil
+    }
+
+    /// nil when the Mac has no Bluetooth or the state cannot be read.
+    public static func isOn() -> Bool? {
+        guard allowed, let lib, let s = dlsym(lib, "IOBluetoothPreferenceGetControllerPowerState") else { return nil }
+        return unsafeBitCast(s, to: GetFn.self)() != 0
+    }
+
+    @discardableResult
+    public static func set(_ on: Bool) -> Bool {
+        guard allowed, let lib, let s = dlsym(lib, "IOBluetoothPreferenceSetControllerPowerState") else { return false }
+        unsafeBitCast(s, to: SetFn.self)(on ? 1 : 0)
+        return true
+    }
+}
+
 public enum Power {
     public static func sleepNow() {
         let p = Process()

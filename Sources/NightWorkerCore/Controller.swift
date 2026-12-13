@@ -27,6 +27,8 @@ public final class NightWorkerController: ObservableObject {
     private var seq = 0
     private var lastMessage: String?
     private var lastWatched = false
+    /// True when this Active session switched Bluetooth off, so only then is it switched back on.
+    private var bluetoothTurnedOff = false
     private var timer: Timer?
 
     public init() {
@@ -83,6 +85,9 @@ public final class NightWorkerController: ObservableObject {
                 displayManager.setBrightness(d, settings.displays[d.key]?.activeBrightness ?? settings.defaultActiveBrightness)
             }
         }
+        if settings.turnOffBluetooth, Bluetooth.isOn() == true {
+            bluetoothTurnedOff = Bluetooth.set(false)
+        }
         if settings.quitAppsEnabled { Power.quitApps(settings.quitApps) }
         active = true
         since = Date()
@@ -93,6 +98,10 @@ public final class NightWorkerController: ObservableObject {
     public func deactivate() {
         guard active else { return }
         awake.stop()
+        if bluetoothTurnedOff {
+            Bluetooth.set(true)
+            bluetoothTurnedOff = false
+        }
         for d in displayManager.list() {
             if d.isOff {
                 // A display that was off kept its own brightness.
@@ -222,6 +231,7 @@ public final class NightWorkerController: ObservableObject {
                 DisplayState(name: $0.name, key: $0.key, builtin: $0.isBuiltin,
                              brightness: $0.brightness.map { Int(($0 * 100).rounded()) }, off: $0.isOff)
             },
+            bluetooth: settings.turnOffBluetooth ? Bluetooth.isOn() : nil,
             message: lastMessage
         ).save()
     }

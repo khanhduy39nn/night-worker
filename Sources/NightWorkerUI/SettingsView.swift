@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     /// Tall enough for the longest tab, so nothing has to scroll.
-    static let height: CGFloat = 520
+    static let height: CGFloat = 620
 
     @ObservedObject var c: NightWorkerController
 
@@ -45,6 +45,11 @@ struct GeneralTab: View {
                             launchAtLogin = SMAppService.mainApp.status == .enabled
                         }
                     }
+            }
+            Section("In Active mode") {
+                Toggle("Turn off Bluetooth", isOn: $c.settings.turnOffBluetooth)
+                Text("Bluetooth comes back on when Active ends. A Bluetooth keyboard, mouse or headphones will disconnect meanwhile.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             Section("Shortcut") {
                 Toggle("Toggle Active mode with a shortcut", isOn: $c.settings.hotkeyEnabled)
@@ -128,11 +133,16 @@ struct DisplaysTab: View {
             }
             Section("Brightness in Active mode") {
                 ForEach(c.displays) { d in
+                    // An external display that gets turned off has no brightness to set.
+                    let off = !d.isBuiltin && c.settings.turnOffExternal
                     HStack {
                         Text(d.name).frame(width: 170, alignment: .leading).lineLimit(1)
+                            .foregroundStyle(off ? Color.secondary : Color.primary)
                         Slider(value: activeBinding(d), in: 0...1)
-                        Text("\(Int((activeBinding(d).wrappedValue * 100).rounded()))%")
+                            .disabled(off)
+                        Text(off ? "Off" : "\(Int((activeBinding(d).wrappedValue * 100).rounded()))%")
                             .monospacedDigit().frame(width: 40, alignment: .trailing)
+                            .foregroundStyle(off ? Color.secondary : Color.primary)
                     }
                 }
                 Text("Brightness for normal use is whatever you set while Inactive; it is put back when Active ends.")

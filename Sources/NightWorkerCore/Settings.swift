@@ -67,6 +67,8 @@ public struct Settings: Codable, Equatable {
     public var defaultActiveBrightness: Double = 0.1
     public var turnOffExternal: Bool = true
     public var externalOffMethod: OffMethod = .disconnect
+    /// Switch Bluetooth off while Active (it is switched back on when Active ends).
+    public var turnOffBluetooth: Bool = false
     public var quitAppsEnabled: Bool = true
     /// Bundle ids to quit when Active starts.
     public var quitApps: [String] = []
@@ -86,6 +88,7 @@ public struct Settings: Codable, Equatable {
         defaultActiveBrightness = try c.decodeIfPresent(Double.self, forKey: .defaultActiveBrightness) ?? d.defaultActiveBrightness
         turnOffExternal = try c.decodeIfPresent(Bool.self, forKey: .turnOffExternal) ?? d.turnOffExternal
         externalOffMethod = try c.decodeIfPresent(OffMethod.self, forKey: .externalOffMethod) ?? d.externalOffMethod
+        turnOffBluetooth = try c.decodeIfPresent(Bool.self, forKey: .turnOffBluetooth) ?? d.turnOffBluetooth
         quitAppsEnabled = try c.decodeIfPresent(Bool.self, forKey: .quitAppsEnabled) ?? d.quitAppsEnabled
         quitApps = try c.decodeIfPresent([String].self, forKey: .quitApps) ?? d.quitApps
         autoDetect = try c.decodeIfPresent(Bool.self, forKey: .autoDetect) ?? d.autoDetect
@@ -130,6 +133,8 @@ public struct AppState: Codable {
     public var source: ActivationSource?
     public var pro: Bool
     public var displays: [DisplayState]
+    /// nil when Bluetooth state is unknown.
+    public var bluetooth: Bool?
     public var message: String?
 
     public static func load() -> AppState? {

@@ -28,6 +28,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleVersion</key><string>$VERSION</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSUIElement</key><true/>
+    <key>NSBluetoothAlwaysUsageDescription</key><string>Night Worker can switch Bluetooth off while Active mode is on.</string>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>
