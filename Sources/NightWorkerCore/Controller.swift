@@ -60,6 +60,7 @@ public final class NightWorkerController: ObservableObject {
         if active { deactivate() }
         displayManager.turnOnAll()
         displayManager.flush()
+        CGDisplayRestoreColorSyncSettings()
         try? FileManager.default.removeItem(at: Paths.state)
     }
 
@@ -68,6 +69,7 @@ public final class NightWorkerController: ObservableObject {
         if watched, !lastWatched, !active { activate(source: .auto) }
         if !watched, lastWatched, active, source == .auto { deactivate() }
         lastWatched = watched
+        displayManager.reapplyDimming()
     }
 
     // MARK: Active mode

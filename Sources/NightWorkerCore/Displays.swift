@@ -27,6 +27,15 @@ public final class DisplayManager {
     private var ddcCache: [CGDirectDisplayID: (current: Int, max: Int)] = [:]
     private var pending: [CGDirectDisplayID: Double] = [:]
     private var off: [OffDisplay] = []
+    /// Slider value of every external display that is dimmed by software right now.
+    private var software: [CGDirectDisplayID: Double] = [:]
+
+    /// Many monitors are still bright at their own minimum, so the slider is split:
+    /// above this point it drives the monitor's backlight, below it the backlight stays at
+    /// minimum and the picture itself is darkened. A monitor without DDC is darkened over the whole slider.
+    static let softwareSplit = 0.3
+    /// Picture level at slider 0: almost black, still readable enough to find the way back.
+    static let softwareFloor = 0.05
 
     public init() {
         if let data = try? Data(contentsOf: Paths.offDisplays),
@@ -72,7 +81,7 @@ public final class DisplayManager {
         for id in online {
             let builtin = CGDisplayIsBuiltin(id) != 0
             let isOff = offNow.contains { $0.id == id }
-            let b: Double? = builtin ? Self.builtinBrightness(id) : (isOff ? nil : ddcBrightness(id, online: online))
+            let b: Double? = builtin ? Self.builtinBrightness(id) : (isOff ? nil : externalBrightness(id, online: online))
             out.append(DisplayInfo(id: id, key: Self.key(for: id), name: name(for: id), isBuiltin: builtin, brightness: b, isOff: isOff))
         }
         for o in offNow where !online.contains(o.id) {
@@ -90,12 +99,64 @@ public final class DisplayManager {
             return
         }
         lock.lock()
-        let wasIdle = pending.isEmpty
-        pending[d.id] = v
-        if let c = ddcCache[d.id] { ddcCache[d.id] = (Int((v * Double(c.max)).rounded()), c.max) }
+        let hasDDC = ddcCache[d.id] != nil
         lock.unlock()
+        // Slider position -> backlight (0...1) and picture level (1 = untouched).
+        let split = Self.softwareSplit
+        let hardware = hasDDC ? max(0, (v - split) / (1 - split)) : 1
+        let part = hasDDC ? min(1, v / split) : v
+        let picture = Self.softwareFloor + part * (1 - Self.softwareFloor)
+        lock.lock()
+        software[d.id] = picture < 0.999 ? v : nil
+        let wasIdle = pending.isEmpty
+        if hasDDC {
+            pending[d.id] = hardware
+            if let c = ddcCache[d.id] { ddcCache[d.id] = (Int((hardware * Double(c.max)).rounded()), c.max) }
+        }
+        lock.unlock()
+        applyPicture(d.id, picture)
         // Sliders fire many times a second and DDC is slow: only the latest value is sent.
-        if wasIdle { queue.async { self.drain() } }
+        if hasDDC, wasIdle { queue.async { self.drain() } }
+    }
+
+    /// Darkens (or restores) the picture of one display through its gamma table.
+    /// macOS puts the tables back by itself when the app quits.
+    private func applyPicture(_ id: CGDirectDisplayID, _ level: Double) {
+        lock.lock()
+        let anyDimmed = !software.isEmpty
+        lock.unlock()
+        if !anyDimmed {
+            CGDisplayRestoreColorSyncSettings()
+            return
+        }
+        let m = Float(min(1, max(0, level)))
+        CGSetDisplayTransferByFormula(id, 0, m, 1, 0, m, 1, 0, m, 1)
+    }
+
+    /// macOS resets gamma now and then (display changes, Night Shift): put our dimming back.
+    public func reapplyDimming() {
+        lock.lock()
+        let dimmed = software
+        let cache = ddcCache
+        lock.unlock()
+        for (id, v) in dimmed {
+            let part = cache[id] != nil ? min(1, v / Self.softwareSplit) : v
+            CGSetDisplayTransferByFormula(id, 0, Float(Self.softwareFloor + part * (1 - Self.softwareFloor)), 1,
+                                          0, Float(Self.softwareFloor + part * (1 - Self.softwareFloor)), 1,
+                                          0, Float(Self.softwareFloor + part * (1 - Self.softwareFloor)), 1)
+        }
+    }
+
+    /// Slider position of an external display: software part + backlight part.
+    private func externalBrightness(_ id: CGDirectDisplayID, online: [CGDirectDisplayID]) -> Double? {
+        let hardware = ddcBrightness(id, online: online)
+        lock.lock()
+        let soft = software[id]
+        lock.unlock()
+        if let soft { return soft }
+        // No DDC: the picture is untouched, so the slider is at the top.
+        guard let h = hardware else { return 1 }
+        return Self.softwareSplit + h * (1 - Self.softwareSplit)
     }
 
     private func drain() {
@@ -139,6 +200,7 @@ public final class DisplayManager {
         lock.lock()
         ddcCache.removeAll()
         lock.unlock()
+        reapplyDimming()
     }
 
     // MARK: Built-in display (DisplayServices)
