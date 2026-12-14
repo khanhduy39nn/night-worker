@@ -5,7 +5,7 @@ macOS menu bar app for people who leave their Mac running overnight. One panel t
 Inspired by the ideas of [MonitorControl](https://github.com/MonitorControl/MonitorControl) and [KeepingYouAwake](https://github.com/newmarcel/KeepingYouAwake) (no code copied). Needs macOS 13 or later; external display control needs an Apple Silicon Mac.
 
 ## What it does
-- **Active / Inactive mode** from the menu bar switch, a global shortcut (default ⌃⌥⌘N) or the CLI
+- **Active / Inactive mode** from the menu bar switch, a global shortcut (default ⌃⌥⌘N) or, with Pro, the CLI
 - **Detects automatically**: turns Active on when KeepingYouAwake or Amphetamine keeps the Mac awake (list is editable)
 - **In Active mode**: keeps the Mac awake (no idle sleep, display stays on so no screen lock, like KeepingYouAwake), turns external displays off, dims the built-in display, quits the apps you listed, and can switch Bluetooth off (optional). Everything is put back when Active ends
 - **Brightness per display** in the panel, remembered separately for Active and Inactive
@@ -25,7 +25,7 @@ This builds `Night Worker.app`, copies it to `/Applications` and links the `nigh
 
 ## Command line
 ```
-nightworker on | off | toggle        Switch Active mode
+nightworker on | off | toggle        Switch Active mode (Pro)
 nightworker status [--json]          Show mode and displays
 nightworker sleep                    Leave Active mode, then put the Mac to sleep
 nightworker brightness <target> <0-100>
@@ -51,7 +51,7 @@ scripts/build-app.sh        # build/Night Worker.app
 Code: `Sources/NightWorkerCore` (displays, power, license, controller), `Sources/NightWorkerUI` (menu bar panel, settings, shortcut), `Sources/nightworker` (CLI).
 
 ## Pro edition
-Night Worker Pro is a paid build of the same app with automation on top: a daily schedule for Active mode, "watch a job, then sleep the Mac when it ends" (also `nightworker pro watch <process>`), reopening the apps Active closed, and a screen saver that never locks the Mac. Buy a license key, paste it in Settings > Pro, and install the Pro build. Details: [docs/EDITIONS.md](docs/EDITIONS.md).
+Night Worker Pro is a paid build of the same app with automation on top: a daily schedule for Active mode, "watch a job, then sleep the Mac when it ends" (also `nightworker pro watch <process>`), reopening the apps Active closed, a screen saver that never locks the Mac, switching Active from the command line, and keeping the brightness you set while Active for the next Active. Buy a license key, paste it in Settings > Pro, and install the Pro build. Details: [docs/EDITIONS.md](docs/EDITIONS.md).
 
 ## License
 MIT, free and open source. See [LICENSE](LICENSE). The Pro features are not part of this repo.

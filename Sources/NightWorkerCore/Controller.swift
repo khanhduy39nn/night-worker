@@ -148,11 +148,12 @@ public final class NightWorkerController: ObservableObject {
     }
 
     /// Sets brightness now and remembers it for the current mode.
+    /// A change made while Active is kept for the next Active only with Pro.
     public func setBrightness(_ d: DisplayInfo, _ value: Double) {
         let v = min(1, max(0, value))
         displayManager.setBrightness(d, v)
         var prefs = settings.displays[d.key] ?? DisplayPrefs()
-        if active { prefs.activeBrightness = v } else { prefs.inactiveBrightness = v }
+        if !active { prefs.inactiveBrightness = v } else if isPro { prefs.activeBrightness = v }
         settings.displays[d.key] = prefs
         if let i = displays.firstIndex(where: { $0.id == d.id }) { displays[i].brightness = v }
         writeState()
@@ -194,6 +195,10 @@ public final class NightWorkerController: ObservableObject {
 
     private func run(_ args: [String]) -> String? {
         guard let verb = args.first else { return "empty command" }
+        // Switching Active from the command line is a Pro feature.
+        if ["on", "off", "toggle"].contains(verb), !isPro {
+            return "error: '\(verb)' from the command line needs Night Worker Pro (enter a license key in Settings > Pro)"
+        }
         switch verb {
         case "on": activate(source: .cli)
         case "off": deactivate()

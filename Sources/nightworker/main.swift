@@ -4,7 +4,7 @@ import NightWorkerCore
 let usage = """
 Night Worker — control the menu bar app from the terminal.
 
-  nightworker on | off | toggle        Switch Active mode
+  nightworker on | off | toggle        Switch Active mode (Pro)
   nightworker status [--json]          Show mode and displays
   nightworker sleep                    Leave Active mode, then put the Mac to sleep
   nightworker brightness <target> <0-100>
@@ -13,7 +13,7 @@ Night Worker — control the menu bar app from the terminal.
   nightworker quit                     Quit the app
 
   <target>: all | builtin | external | a number from `status` | part of a name
-  Pro edition adds: nightworker pro ...
+  (Pro) needs a license key. The Pro edition also adds: nightworker pro ...
 """
 
 func fail(_ msg: String) -> Never {

@@ -145,7 +145,7 @@ struct DisplaysTab: View {
                             .foregroundStyle(off ? Color.secondary : Color.primary)
                     }
                 }
-                Text("Brightness for normal use is whatever you set while Inactive; it is put back when Active ends.")
+                Text("Brightness for normal use is whatever you set while Inactive; it is put back when Active ends. Changes made in the menu bar panel while Active are kept for next time (Pro).")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -274,14 +274,14 @@ struct LicenseTab: View {
                         Link("Download Night Worker Pro", destination: Links.upgrade)
                     }
                     if !AppRuntime.shared.plugins.isEmpty {
-                        Text("Pro is on. Its features are marked (Pro): the Automation (Pro) tab here, and at the bottom of the menu bar panel.")
+                        Text("Pro is on. Its features are marked (Pro): the Automation (Pro) tab here, and at the bottom of the menu bar panel. Also Pro: nightworker on / off / toggle in the terminal, and brightness you change while Active is kept for the next Active.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Button("Remove license") { c.settings.licenseKey = nil }
                 }
             } else {
                 Section("Night Worker Pro") {
-                    Text("Schedules, job-finished detection with auto sleep, and more.")
+                    Text("Schedules, job-finished detection with auto sleep, reopening closed apps, a screen saver, switching Active from the terminal, and brightness changes in Active kept for next time.")
                     Link("Get Night Worker Pro", destination: Links.upgrade)
                 }
                 Section("Already bought it?") {
