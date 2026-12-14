@@ -47,8 +47,9 @@ struct GeneralTab: View {
                     }
             }
             Section("In Active mode") {
+                Toggle("Mute sound", isOn: $c.settings.muteSound)
                 Toggle("Turn off Bluetooth", isOn: $c.settings.turnOffBluetooth)
-                Text("Bluetooth comes back on when Active ends. A Bluetooth keyboard, mouse or headphones will disconnect meanwhile.")
+                Text("Both are put back when Active ends. With Bluetooth off, a Bluetooth keyboard, mouse or headphones disconnect meanwhile.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Shortcut") {

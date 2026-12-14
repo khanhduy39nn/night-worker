@@ -1,4 +1,5 @@
 import AppKit
+import CoreAudio
 import Foundation
 import IOKit.pwr_mgt
 
@@ -61,6 +62,39 @@ public enum Bluetooth {
         guard allowed, let lib, let s = dlsym(lib, "IOBluetoothPreferenceSetControllerPowerState") else { return false }
         unsafeBitCast(s, to: SetFn.self)(on ? 1 : 0)
         return true
+    }
+}
+
+/// Mute switch of the Mac's sound output (the same one as the mute key).
+public enum Sound {
+    private static var device: AudioObjectID {
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+                                              mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var id = AudioObjectID(0)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &id)
+        return id
+    }
+
+    private static var mute = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute,
+                                                         mScope: kAudioDevicePropertyScopeOutput, mElement: kAudioObjectPropertyElementMain)
+
+    /// nil when the output device has no mute switch.
+    public static func isMuted() -> Bool? {
+        let d = device
+        guard d != 0, AudioObjectHasProperty(d, &mute) else { return nil }
+        var v: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(d, &mute, 0, nil, &size, &v) == noErr else { return nil }
+        return v != 0
+    }
+
+    @discardableResult
+    public static func setMuted(_ on: Bool) -> Bool {
+        let d = device
+        guard d != 0, AudioObjectHasProperty(d, &mute) else { return false }
+        var v: UInt32 = on ? 1 : 0
+        return AudioObjectSetPropertyData(d, &mute, 0, nil, UInt32(MemoryLayout<UInt32>.size), &v) == noErr
     }
 }
 

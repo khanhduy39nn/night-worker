@@ -5,6 +5,7 @@ macOS menu bar app for people who leave their Mac running overnight. One panel t
 Inspired by the ideas of [MonitorControl](https://github.com/MonitorControl/MonitorControl) and [KeepingYouAwake](https://github.com/newmarcel/KeepingYouAwake) (no code copied). Needs macOS 13 or later; external display control needs an Apple Silicon Mac.
 
 ## What it does
+- Optional in Active mode: mute the sound, switch Bluetooth off
 - **Active / Inactive mode** from the menu bar switch, a global shortcut (default ⌃⌥⌘N) or, with Pro, the CLI
 - **Detects automatically**: turns Active on when KeepingYouAwake or Amphetamine keeps the Mac awake (list is editable)
 - **In Active mode**: keeps the Mac awake (no idle sleep, display stays on so no screen lock, like KeepingYouAwake), turns external displays off, dims the built-in display, quits the apps you listed, and can switch Bluetooth off (optional). Everything is put back when Active ends

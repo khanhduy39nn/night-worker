@@ -31,6 +31,8 @@ public final class NightWorkerController: ObservableObject {
     private var lastWatched = false
     /// True when this Active session switched Bluetooth off, so only then is it switched back on.
     private var bluetoothTurnedOff = false
+    /// True when this Active session muted the sound, so only then is it unmuted.
+    private var soundMuted = false
     private var timer: Timer?
 
     public init() {
@@ -92,6 +94,9 @@ public final class NightWorkerController: ObservableObject {
         if settings.turnOffBluetooth, Bluetooth.isOn() == true {
             bluetoothTurnedOff = Bluetooth.set(false)
         }
+        if settings.muteSound, Sound.isMuted() == false {
+            soundMuted = Sound.setMuted(true)
+        }
         appsClosedByActive = settings.quitAppsEnabled ? Power.quitApps(settings.quitApps) : []
         active = true
         since = Date()
@@ -102,6 +107,10 @@ public final class NightWorkerController: ObservableObject {
     public func deactivate() {
         guard active else { return }
         awake.stop()
+        if soundMuted {
+            Sound.setMuted(false)
+            soundMuted = false
+        }
         if bluetoothTurnedOff {
             Bluetooth.set(true)
             bluetoothTurnedOff = false

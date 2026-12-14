@@ -69,6 +69,8 @@ public struct Settings: Codable, Equatable {
     public var externalOffMethod: OffMethod = .disconnect
     /// Switch Bluetooth off while Active (it is switched back on when Active ends).
     public var turnOffBluetooth: Bool = false
+    /// Mute the Mac's sound while Active (unmuted again when Active ends).
+    public var muteSound: Bool = false
     public var quitAppsEnabled: Bool = true
     /// Bundle ids to quit when Active starts.
     public var quitApps: [String] = []
@@ -89,6 +91,7 @@ public struct Settings: Codable, Equatable {
         turnOffExternal = try c.decodeIfPresent(Bool.self, forKey: .turnOffExternal) ?? d.turnOffExternal
         externalOffMethod = try c.decodeIfPresent(OffMethod.self, forKey: .externalOffMethod) ?? d.externalOffMethod
         turnOffBluetooth = try c.decodeIfPresent(Bool.self, forKey: .turnOffBluetooth) ?? d.turnOffBluetooth
+        muteSound = try c.decodeIfPresent(Bool.self, forKey: .muteSound) ?? d.muteSound
         quitAppsEnabled = try c.decodeIfPresent(Bool.self, forKey: .quitAppsEnabled) ?? d.quitAppsEnabled
         quitApps = try c.decodeIfPresent([String].self, forKey: .quitApps) ?? d.quitApps
         autoDetect = try c.decodeIfPresent(Bool.self, forKey: .autoDetect) ?? d.autoDetect
