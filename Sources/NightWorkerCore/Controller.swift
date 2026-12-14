@@ -10,6 +10,8 @@ public final class NightWorkerController: ObservableObject {
     @Published public private(set) var source: ActivationSource?
     @Published public private(set) var displays: [DisplayInfo] = []
     @Published public private(set) var license: LicenseInfo?
+    /// Apps the last Active session closed. Kept after Active ends, so they can be opened again.
+    public private(set) var appsClosedByActive: [URL] = []
     @Published public var settings: Settings {
         didSet {
             guard settings != oldValue else { return }
@@ -88,7 +90,7 @@ public final class NightWorkerController: ObservableObject {
         if settings.turnOffBluetooth, Bluetooth.isOn() == true {
             bluetoothTurnedOff = Bluetooth.set(false)
         }
-        if settings.quitAppsEnabled { Power.quitApps(settings.quitApps) }
+        appsClosedByActive = settings.quitAppsEnabled ? Power.quitApps(settings.quitApps) : []
         active = true
         since = Date()
         self.source = source

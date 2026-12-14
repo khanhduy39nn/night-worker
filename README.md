@@ -51,7 +51,7 @@ scripts/build-app.sh        # build/Night Worker.app
 Code: `Sources/NightWorkerCore` (displays, power, license, controller), `Sources/NightWorkerUI` (menu bar panel, settings, shortcut), `Sources/nightworker` (CLI).
 
 ## Pro edition
-Night Worker Pro is a paid build of the same app with automation on top: a daily schedule for Active mode, and "watch a job, then sleep the Mac when it ends" (also `nightworker pro watch <process>`). Buy a license key, paste it in Settings > Pro, and install the Pro build. Details: [docs/EDITIONS.md](docs/EDITIONS.md).
+Night Worker Pro is a paid build of the same app with automation on top: a daily schedule for Active mode, "watch a job, then sleep the Mac when it ends" (also `nightworker pro watch <process>`), reopening the apps Active closed, and a screen saver that never locks the Mac. Buy a license key, paste it in Settings > Pro, and install the Pro build. Details: [docs/EDITIONS.md](docs/EDITIONS.md).
 
 ## License
 MIT, free and open source. See [LICENSE](LICENSE). The Pro features are not part of this repo.

@@ -15,6 +15,9 @@ enum Snapshot {
             save(AnyView(DisplaysTab(c: controller).frame(width: size.width, height: size.height)), to: dir + "/settings-displays.png")
             save(AnyView(AppsTab(c: controller).frame(width: size.width, height: size.height)), to: dir + "/settings-apps.png")
             save(AnyView(LicenseTab(c: controller).frame(width: size.width, height: size.height)), to: dir + "/settings-pro.png")
+            for (i, tab) in AppRuntime.shared.plugins.compactMap({ $0.settingsTab() }).enumerated() {
+                save(AnyView(tab.frame(width: size.width, height: size.height)), to: dir + "/settings-plugin\(i).png")
+            }
         }
     }
 

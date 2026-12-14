@@ -108,16 +108,16 @@ public enum Power {
         return false
     }
 
-    /// Asks the given apps to quit. Returns how many were running.
+    /// Asks the given apps to quit. Returns where the ones that were running live, so they can be opened again.
     @discardableResult
-    public static func quitApps(_ bundleIDs: [String]) -> Int {
-        var n = 0
+    public static func quitApps(_ bundleIDs: [String]) -> [URL] {
+        var urls: [URL] = []
         for id in bundleIDs {
             for app in NSRunningApplication.runningApplications(withBundleIdentifier: id) {
+                if let url = app.bundleURL, !urls.contains(url) { urls.append(url) }
                 app.terminate()
-                n += 1
             }
         }
-        return n
+        return urls
     }
 }

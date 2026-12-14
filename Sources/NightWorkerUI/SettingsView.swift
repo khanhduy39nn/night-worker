@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     /// Tall enough for the longest tab, so nothing has to scroll.
-    static let height: CGFloat = 620
+    static let height: CGFloat = 680
 
     @ObservedObject var c: NightWorkerController
 
