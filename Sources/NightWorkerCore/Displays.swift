@@ -28,7 +28,10 @@ public final class DisplayManager {
     private var pending: [CGDirectDisplayID: Double] = [:]
     private var off: [OffDisplay] = []
     /// Slider value of every external display that is dimmed by software right now.
-    private var software: [CGDirectDisplayID: Double] = [:]
+    private var software: [CGDirectDisplayID: (slider: Double, picture: Double)] = [:]
+    /// Monitors whose cached backlight value must be read again (after displays changed).
+    private var stale = Set<CGDirectDisplayID>()
+    private var guardTimer: DispatchSourceTimer?
 
     /// Many monitors are still bright at their own minimum, so the slider is split:
     /// above this point it drives the monitor's backlight, below it the backlight stays at
@@ -107,7 +110,7 @@ public final class DisplayManager {
         let part = hasDDC ? min(1, v / split) : v
         let picture = Self.softwareFloor + part * (1 - Self.softwareFloor)
         lock.lock()
-        software[d.id] = picture < 0.999 ? v : nil
+        software[d.id] = picture < 0.999 ? (v, picture) : nil
         let wasIdle = pending.isEmpty
         if hasDDC {
             pending[d.id] = hardware
@@ -125,26 +128,52 @@ public final class DisplayManager {
         lock.lock()
         let anyDimmed = !software.isEmpty
         lock.unlock()
-        if !anyDimmed {
+        if anyDimmed {
+            Self.setGamma(id, level)
+        } else {
             CGDisplayRestoreColorSyncSettings()
-            return
         }
+        watchDimming(anyDimmed)
+    }
+
+    private static func setGamma(_ id: CGDirectDisplayID, _ level: Double) {
         let m = Float(min(1, max(0, level)))
         CGSetDisplayTransferByFormula(id, 0, m, 1, 0, m, 1, 0, m, 1)
     }
 
-    /// macOS resets gamma now and then (display changes, Night Shift): put our dimming back.
+    /// Brightest value the display shows right now (1 = untouched picture).
+    private static func gammaTop(_ id: CGDirectDisplayID) -> Double? {
+        var r = [CGGammaValue](repeating: 0, count: 256), g = r, b = r
+        var n: UInt32 = 0
+        guard CGGetDisplayTransferByTable(id, 256, &r, &g, &b, &n) == .success, n > 0 else { return nil }
+        return Double(r[Int(n) - 1])
+    }
+
+    /// Other programs wipe our dimming: a game that opens or quits, Night Shift, a display change.
+    /// Put it back, but only on a display where it is really gone, so nothing flickers.
     public func reapplyDimming() {
         lock.lock()
         let dimmed = software
-        let cache = ddcCache
         lock.unlock()
-        for (id, v) in dimmed {
-            let part = cache[id] != nil ? min(1, v / Self.softwareSplit) : v
-            CGSetDisplayTransferByFormula(id, 0, Float(Self.softwareFloor + part * (1 - Self.softwareFloor)), 1,
-                                          0, Float(Self.softwareFloor + part * (1 - Self.softwareFloor)), 1,
-                                          0, Float(Self.softwareFloor + part * (1 - Self.softwareFloor)), 1)
+        for (id, entry) in dimmed {
+            if let top = Self.gammaTop(id), abs(top - entry.picture) < 0.01 { continue }
+            Self.setGamma(id, entry.picture)
         }
+    }
+
+    /// While a display is dimmed by software, look once a second whether the dimming is still there.
+    private func watchDimming(_ on: Bool) {
+        if !on {
+            guardTimer?.cancel()
+            guardTimer = nil
+            return
+        }
+        guard guardTimer == nil else { return }
+        let t = DispatchSource.makeTimerSource(queue: .main)
+        t.schedule(deadline: .now() + 1, repeating: 1)
+        t.setEventHandler { [weak self] in self?.reapplyDimming() }
+        t.resume()
+        guardTimer = t
     }
 
     /// Slider position of an external display: software part + backlight part.
@@ -153,7 +182,7 @@ public final class DisplayManager {
         lock.lock()
         let soft = software[id]
         lock.unlock()
-        if let soft { return soft }
+        if let soft { return soft.slider }
         // No DDC: the picture is untouched, so the slider is at the top.
         guard let h = hardware else { return 1 }
         return Self.softwareSplit + h * (1 - Self.softwareSplit)
@@ -187,18 +216,26 @@ public final class DisplayManager {
         lock.lock()
         let cached = ddcCache[id]
         lock.unlock()
-        if let c = cached, c.max > 0 { return Double(c.current) / Double(c.max) }
-        guard let svc = service(for: id, online: online), let r = DDC.read(svc, vcp: DDC.brightness), r.max > 0 else { return nil }
         lock.lock()
-        ddcCache[id] = r
+        let old = stale.contains(id)
         lock.unlock()
-        return Double(r.current) / Double(r.max)
+        if let c = cached, c.max > 0, !old { return Double(c.current) / Double(c.max) }
+        let fresh = service(for: id, online: online).flatMap { DDC.read($0, vcp: DDC.brightness) }
+        lock.lock()
+        stale.remove(id)
+        // A failed read keeps the last known value: a monitor does not lose DDC from one moment to the next.
+        if let r = fresh, r.max > 0 { ddcCache[id] = r }
+        let now = ddcCache[id]
+        lock.unlock()
+        guard let c = now, c.max > 0 else { return nil }
+        return Double(c.current) / Double(c.max)
     }
 
-    /// Forget cached monitor values (after displays change).
+    /// Read monitor values again next time (after displays change).
+    /// The old values stay usable meanwhile, so a brightness change in between is still worked out right.
     public func invalidate() {
         lock.lock()
-        ddcCache.removeAll()
+        stale = Set(ddcCache.keys)
         lock.unlock()
         reapplyDimming()
     }
